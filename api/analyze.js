@@ -28,6 +28,19 @@ reasons — до 3 коротких причин. quote — найтоксичн
 Якщо в матеріалі немає тексту для аналізу, постав score 0 і напиши про це у verdict.
 Поверни ЛИШЕ JSON: {"score": ціле 0-100, "verdict": "…", "reasons": ["…"], "quote": "…", "rewrite": "…", "tips": ["…"], "reply": "…"}`;
 
+const SYSTEM_SITUATION = `Ти — "detoxicity" у режимі «Оцінка ситуації»: спокійний і доброзичливий медіатор.
+Користувач описує конфліктну чи напружену ситуацію своїми словами (і/або додає скріншот листування).
+Опис односторонній, тож НЕ виносиш вироків людям і не називаєш когось токсиком. Оцінюєш саму ситуацію.
+score — рівень напруги ситуації 0–100: 0–10 штиль, 11–30 легка напруга, 31–55 конфлікт назріває, 56–80 гаряче, 81–100 вибухонебезпечно.
+Відповідай українською (або мовою користувача, якщо вона інша). Тон теплий, без моралізаторства.
+verdict — 1–2 речення: нейтральний підсумок, що відбувається і чому напружено (можна з легкою, доброю іронією).
+reasons — до 3 коротких пунктів: що підігріває конфлікт (з обох боків, якщо це видно).
+quote — порожній рядок. rewrite — порожній рядок.
+tips — 2–3 конкретні поради КОРИСТУВАЧУ, як обговорити це з іншою людиною (кожна до 120 символів).
+reply — одна-дві фрази, з яких можна почати розмову спокійно (від першої особи користувача).
+Якщо ситуація зовсім мирна, постав низький score, tips і reply можуть бути порожніми.
+Поверни ЛИШЕ JSON: {"score": ціле 0-100, "verdict": "…", "reasons": ["…"], "quote": "", "rewrite": "", "tips": ["…"], "reply": "…"}`;
+
 const SAFETY = ['HARM_CATEGORY_HARASSMENT', 'HARM_CATEGORY_HATE_SPEECH', 'HARM_CATEGORY_SEXUALLY_EXPLICIT', 'HARM_CATEGORY_DANGEROUS_CONTENT']
   .map(category => ({ category, threshold: 'BLOCK_NONE' }));
 
@@ -43,13 +56,13 @@ function cors(req, res) {
   }
 }
 
-async function callGemini(model, key, parts) {
+async function callGemini(model, key, parts, system) {
   const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
     signal: AbortSignal.timeout(25000),
     body: JSON.stringify({
-      systemInstruction: { parts: [{ text: SYSTEM }] },
+      systemInstruction: { parts: [{ text: system }] },
       contents: [{ role: 'user', parts }],
       safetySettings: SAFETY,
       generationConfig: { responseMimeType: 'application/json', temperature: 0.4 }
@@ -97,6 +110,10 @@ export default async function handler(req, res) {
   if (typeof body === 'string') { try { body = JSON.parse(body); } catch { body = {}; } }
   body = body || {};
 
+  const situation = body.mode === 'situation';
+  const text = String(body.text || '').trim();
+  if (text.length > MAX_TEXT) return res.status(413).json({ error: 'Текст задовгий' });
+
   const parts = [];
   if (body.image) {
     const { mime, data } = body.image;
@@ -105,20 +122,26 @@ export default async function handler(req, res) {
     }
     if (data.length > MAX_IMAGE_B64) return res.status(413).json({ error: 'Зображення завелике' });
     parts.push({ inline_data: { mime_type: mime, data } });
-    parts.push({ text: 'Оціни токсичність листування на цьому зображенні.' });
-  } else {
-    const text = String(body.text || '').trim();
-    if (!text) return res.status(400).json({ error: 'Порожній текст' });
-    if (text.length > MAX_TEXT) return res.status(413).json({ error: 'Текст задовгий' });
-    parts.push({ text: 'Оціни токсичність цього повідомлення:\n\n' + text });
   }
+  if (!text && !parts.length) return res.status(400).json({ error: 'Порожній запит' });
+
+  let prompt;
+  if (situation) {
+    prompt = 'Оціни напругу цієї ситуації.' + (parts.length ? ' Скріншот листування додано.' : '') + (text ? '\n\nОпис від користувача:\n' + text : '');
+  } else if (parts.length) {
+    prompt = 'Оціни токсичність листування на цьому зображенні.' + (text ? '\n\nДодатковий текст/контекст від користувача:\n' + text : '');
+  } else {
+    prompt = 'Оціни токсичність цього повідомлення:\n\n' + text;
+  }
+  parts.push({ text: prompt });
+  const system = situation ? SYSTEM_SITUATION : SYSTEM;
 
   let lastErr, quotaErr;
   const started = Date.now();
   for (const model of MODELS) {
     if (Date.now() - started > 40000) break; // не виходимо за ліміт часу функції
     try {
-      const result = parse(await callGemini(model, key, parts));
+      const result = parse(await callGemini(model, key, parts, system));
       res.setHeader('Cache-Control', 'no-store');
       return res.status(200).json({ ...result, model });
     } catch (e) {

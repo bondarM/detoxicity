@@ -24,3 +24,10 @@
 
 Сторінка на `bondarm.github.io/detoxicity` теж працює: вона звертається до API на `https://detoxicity.vercel.app`.
 Якщо Vercel видасть інший домен, поміняй `API_BASE` в `index.html`.
+
+## Локальний запуск
+
+```
+npx vercel env pull .env.local   # один раз, щоб забрати ключ з Vercel
+node dev-server.mjs              # http://localhost:3000
+```

@@ -45,8 +45,64 @@
     background: var(--bg);
     padding: 72px 16px 40px;
   }
-  .wrap { max-width: 980px; margin: 0 auto; display: grid; grid-template-columns: 1fr 1fr; gap: 20px; align-items: start; }
-  @media (max-width: 820px) { .wrap { grid-template-columns: 1fr; } }
+  .wrap { max-width: 760px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+  /* на телефоні поле вводу першим, на компʼютері шкала зверху */
+  @media (max-width: 720px) { #composerCard { order: -1; } }
+
+  .composer {
+    position: relative; background: var(--card); border: 1px solid var(--line); border-radius: 24px;
+    padding: 10px 10px 8px 14px; box-shadow: 0 4px 18px rgba(0,0,0,.06); transition: border-color .2s, box-shadow .2s;
+  }
+  .composer:focus-within { border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); }
+  .composer.over { border-color: var(--accent); box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 18%, transparent); }
+  .composer textarea {
+    display: block; width: 100%; min-height: 52px; max-height: 280px; resize: none; padding: 6px 2px;
+    border: 0; background: transparent; color: inherit; font: inherit; font-size: 16px; line-height: 1.45; outline: none;
+  }
+  .attach { display: flex; gap: 8px; padding: 4px 0 6px; }
+  .thumb { position: relative; width: 72px; height: 72px; border-radius: 14px; overflow: hidden; border: 1px solid var(--line); }
+  .thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .thumb .x {
+    position: absolute; top: 4px; right: 4px; width: 22px; height: 22px; border-radius: 50%; border: 0;
+    background: rgba(0,0,0,.65); color: #fff; font-size: 14px; line-height: 22px; cursor: pointer;
+  }
+  .bar { display: flex; align-items: center; gap: 8px; margin-top: 4px; }
+  .tool {
+    flex: none; width: 38px; height: 38px; display: grid; place-items: center; border-radius: 50%;
+    border: 0; background: transparent; color: var(--muted); cursor: pointer;
+  }
+  .tool:hover { background: var(--track); color: var(--ink); }
+  .chip {
+    flex: none; height: 36px; display: inline-flex; align-items: center; gap: 6px; padding: 0 12px;
+    border-radius: 18px; border: 1px solid var(--line); background: transparent; color: var(--muted);
+    font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; transition: all .2s;
+  }
+  .chip:hover { color: var(--ink); border-color: var(--muted); }
+  .chip[aria-checked="true"] {
+    color: var(--accent); border-color: color-mix(in srgb, var(--accent) 50%, var(--line));
+    background: color-mix(in srgb, var(--accent) 12%, var(--card));
+  }
+  .composer input.who {
+    flex: 1; min-width: 60px; width: auto; height: 36px; margin: 0; padding: 0 10px; border-radius: 18px; border: 1px solid transparent;
+    background: transparent; color: inherit; font: inherit; font-size: 14px; outline: none;
+  }
+  .who:hover, .who:focus { border-color: var(--line); }
+  .send {
+    flex: none; width: 40px; height: 40px; margin-left: auto; display: grid; place-items: center; border-radius: 50%;
+    border: 0; background: var(--ink); color: var(--bg); cursor: pointer; transition: opacity .2s, transform .15s;
+  }
+  .send:disabled { opacity: .3; cursor: default; }
+  .send:not(:disabled):active { transform: scale(.92); }
+  .send.busy svg { animation: spin 1s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .drop-overlay {
+    position: absolute; inset: 0; display: none; place-items: center; border-radius: 24px; pointer-events: none;
+    background: color-mix(in srgb, var(--accent) 10%, var(--card)); color: var(--accent); font-weight: 700;
+  }
+  .composer.over .drop-overlay { display: grid; }
+  .mode-hint { margin: 8px 6px 0; font-size: 13px; color: var(--muted); line-height: 1.4; }
+  .chip .short { display: none; }
+  @media (max-width: 480px) { .chip .long { display: none; } .chip .short { display: inline; } .chip { padding: 0 10px; } }
 
   header.top {
     position: fixed; inset: 0 0 auto 0; height: 60px;
@@ -107,9 +163,9 @@
   .row { display: flex; gap: 10px; margin-top: 14px; }
   .row .btn { flex: 1; }
 
-  .error { margin-top: 10px; min-height: 20px; font-size: 14px; color: var(--danger); white-space: pre-line; }
+  .error { margin: 8px 6px 0; min-height: 20px; font-size: 14px; color: var(--danger); white-space: pre-line; }
 
-  canvas#gauge { display: block; width: 100%; aspect-ratio: 520 / 330; }
+  canvas#gauge { display: block; width: 100%; max-width: 560px; margin: 0 auto; aspect-ratio: 520 / 330; }
   .result { text-align: center; }
   .level { font-size: 22px; font-weight: 900; margin-top: 4px; min-height: 30px; }
   .verdict { margin-top: 8px; font-size: 16px; line-height: 1.45; min-height: 24px; }
@@ -122,6 +178,8 @@
   }
   .detox h3 { font-size: 15px; margin-bottom: 8px; }
   .detox h4 { font-size: 13px; text-transform: uppercase; letter-spacing: .6px; color: var(--muted); margin: 12px 0 4px; }
+  .detox.calm { background: color-mix(in srgb, #7c3aed 8%, var(--card)); border-color: color-mix(in srgb, #7c3aed 30%, var(--line)); }
+  .disclaimer { margin-top: 8px; font-size: 13px; color: var(--muted); }
   .detox .rewrite { font-size: 15px; line-height: 1.45; padding-left: 10px; border-left: 3px solid #22c55e; }
   .detox ul { padding-left: 18px; font-size: 14px; line-height: 1.45; }
   .detox li + li { margin-top: 4px; }
@@ -151,7 +209,7 @@
   dialog p { font-size: 14px; color: var(--muted); line-height: 1.45; margin-top: 8px; }
   dialog a { color: var(--accent); }
 
-  .footer { max-width: 980px; margin: 22px auto 0; text-align: center; font-size: 13px; color: var(--muted); }
+  .footer { max-width: 760px; margin: 22px auto 0; text-align: center; font-size: 13px; color: var(--muted); }
 
   :focus-visible { outline: 2px solid #7aa2ff; outline-offset: 3px; }
   [hidden] { display: none !important; }
@@ -168,56 +226,58 @@
   </div>
 </header>
 
-<div class="wrap">
-  <section class="card" aria-labelledby="inTitle">
-    <h2 id="inTitle">Що аналізуємо</h2>
-    <div class="tabs" role="tablist">
-      <button role="tab" id="tabText" aria-selected="true">Текст</button>
-      <button role="tab" id="tabImage" aria-selected="false">Скріншот / фото</button>
-    </div>
-
-    <div id="paneText">
-      <textarea id="text" placeholder="Встав сюди повідомлення, яке тобі надіслали…" maxlength="12000"></textarea>
-    </div>
-
-    <div id="paneImage" hidden>
-      <div class="drop" id="drop" tabindex="0" role="button" aria-label="Завантажити зображення">
-        <div id="dropHint"><strong>Перетягни або натисни</strong><br>PNG, JPG, WEBP. Можна просто вставити Ctrl+V</div>
-        <img id="preview" alt="Завантажене зображення" hidden>
-        <button class="clear" id="clearImg" title="Прибрати" hidden>×</button>
-      </div>
-      <input type="file" id="file" accept="image/*" hidden>
-    </div>
-
-    <label class="field" for="target">Кому результат (необов'язково)</label>
-    <input type="text" id="target" maxlength="24" placeholder="Ім'я або нік" autocomplete="off">
-
-    <button class="btn wide" id="analyze">Виміряти токсичність</button>
-    <div class="error" id="error" aria-live="polite"></div>
-  </section>
-
+<main class="wrap">
   <section class="card result" id="resultCard" aria-live="polite">
     <canvas id="gauge" role="img" aria-label="Шкала токсичності"></canvas>
     <div class="level" id="level"></div>
-    <p class="placeholder" id="placeholder">Тут з'явиться вердикт.</p>
+    <p class="placeholder" id="placeholder">Встав повідомлення або скріншот, і тут з'явиться вердикт.</p>
     <p class="verdict" id="verdict"></p>
+    <p class="disclaimer" id="disclaimer" hidden>Оцінка за описом однієї сторони, тож це погляд на ситуацію, а не вирок людині.</p>
     <p class="quote" id="quote"></p>
     <ul class="reasons" id="reasons"></ul>
     <div class="detox" id="detox" hidden>
-      <h3>🧪 Детокс-рецепт</h3>
+      <h3 id="detoxTitle">🧪 Детокс-рецепт</h3>
       <div id="rewriteWrap"><h4>Як можна було сказати</h4><p class="rewrite" id="rewrite"></p></div>
-      <div id="tipsWrap"><h4>Як виправити ситуацію</h4><ul id="tips"></ul></div>
-      <div id="replyWrap"><h4>Що відповісти спокійно</h4>
+      <div id="tipsWrap"><h4 id="tipsTitle">Як виправити ситуацію</h4><ul id="tips"></ul></div>
+      <div id="replyWrap"><h4 id="replyTitle">Що відповісти спокійно</h4>
         <div class="reply-box"><p id="reply"></p><button class="copy" id="copyReply">Скопіювати</button></div>
       </div>
     </div>
-    <div class="row" id="actions" hidden>
-      <button class="btn" id="download">Скачати результат</button>
-      <button class="btn ghost" id="downloadFull">Скачати з оригіналом</button>
+    <div id="actions" hidden>
+      <div class="row">
+        <button class="btn" id="download">Скачати результат</button>
+        <button class="btn ghost" id="downloadFull">Скачати з оригіналом</button>
+      </div>
+      <button class="btn ghost wide" id="share" hidden>Поділитися</button>
     </div>
-    <button class="btn ghost wide" id="share">Поділитися</button>
   </section>
-</div>
+
+  <section id="composerCard">
+    <form class="composer" id="composer" autocomplete="off">
+      <div class="attach" id="attach" hidden>
+        <div class="thumb"><img id="preview" alt="Додане зображення"><button type="button" class="x" id="clearImg" aria-label="Прибрати зображення">×</button></div>
+      </div>
+      <textarea id="text" rows="1" maxlength="12000" aria-label="Повідомлення"></textarea>
+      <div class="bar">
+        <button type="button" class="tool" id="clip" title="Додати скріншот або фото" aria-label="Додати зображення">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.4 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>
+        </button>
+        <button type="button" class="chip" id="situation" role="switch" aria-checked="false" title="Оцінити ситуацію, а не людину">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M5 21h14M6 7h12M6 7l-3 7a3 3 0 0 0 6 0L6 7zM18 7l-3 7a3 3 0 0 0 6 0l-3-7z"/></svg>
+          <span class="long">Оцінка ситуації</span><span class="short">Ситуація</span>
+        </button>
+        <input type="text" class="who" id="target" maxlength="24" placeholder="Кому (необовʼязково)" aria-label="Кому результат">
+        <button type="submit" class="send" id="analyze" aria-label="Аналізувати" disabled>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
+        </button>
+      </div>
+      <div class="drop-overlay">Відпусти, щоб додати зображення</div>
+    </form>
+    <input type="file" id="file" accept="image/*" hidden>
+    <p class="mode-hint" id="modeHint"></p>
+    <div class="error" id="error" aria-live="polite"></div>
+  </section>
+</main>
 
 <p class="footer">Текст і скріншоти аналізує Google Gemini і ніде не зберігаються. detoxicity — жарт, а не психологічна експертиза.</p>
 
@@ -244,35 +304,57 @@
   };
   sysDark.addEventListener('change', () => { readTheme(); draw(); });
 
-  /* ---------------- вкладки та ввід ---------------- */
-  let mode = 'text';
-  let image = null; // { mime, data(base64), url }
-  function setMode(m) {
-    mode = m;
-    $('tabText').setAttribute('aria-selected', m === 'text');
-    $('tabImage').setAttribute('aria-selected', m === 'image');
-    $('paneText').hidden = m !== 'text';
-    $('paneImage').hidden = m !== 'image';
-  }
-  $('tabText').onclick = () => setMode('text');
-  $('tabImage').onclick = () => setMode('image');
+  /* ---------------- поле вводу як у чаті ---------------- */
+  let image = null;        // { mime, data(base64), url }
+  let situation = false;   // режим «Оцінка ситуації», за замовчуванням вимкнений
+  const textEl = $('text'), composer = $('composer');
 
-  const drop = $('drop');
-  drop.onclick = e => { if (e.target !== $('clearImg')) $('file').click(); };
-  drop.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('file').click(); } };
+  const PLACEHOLDER = {
+    toxic: 'Встав повідомлення, яке тобі надіслали, або перетягни скріншот…',
+    situation: 'Опиши ситуацію своїми словами, можна додати скріншот листування…'
+  };
+  const HINT = {
+    toxic: 'Enter, щоб надіслати. Картинку можна перетягнути, вставити Ctrl+V або додати через 📎.',
+    situation: 'Режим «Оцінка ситуації»: AI оцінить рівень напруги й підкаже, як поговорити, без вироку конкретній людині.'
+  };
+  function applyMode() {
+    $('situation').setAttribute('aria-checked', situation);
+    textEl.placeholder = situation ? PLACEHOLDER.situation : PLACEHOLDER.toxic;
+    const touch = matchMedia('(pointer: coarse)').matches;
+    $('modeHint').textContent = situation ? HINT.situation : touch ? 'Додай скріншот через 📎 або просто встав текст.' : HINT.toxic;
+  }
+  $('situation').onclick = () => { situation = !situation; applyMode(); textEl.focus(); };
+
+  function autosize() { textEl.style.height = 'auto'; textEl.style.height = Math.min(textEl.scrollHeight, 280) + 'px'; }
+  function updateSend() { $('analyze').disabled = busy || (!textEl.value.trim() && !image); }
+  textEl.addEventListener('input', () => { autosize(); updateSend(); });
+  textEl.addEventListener('keydown', e => {
+    // Enter надсилає, Shift+Enter — новий рядок; на телефоні Enter просто переносить рядок
+    if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && !matchMedia('(pointer: coarse)').matches) {
+      e.preventDefault(); composer.requestSubmit();
+    }
+  });
+
+  $('clip').onclick = () => $('file').click();
   $('file').onchange = e => { if (e.target.files[0]) loadImage(e.target.files[0]); e.target.value = ''; };
-  ['dragenter', 'dragover'].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.add('over'); }));
-  ['dragleave', 'drop'].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.remove('over'); }));
-  drop.addEventListener('drop', e => { const f = e.dataTransfer.files[0]; if (f) loadImage(f); });
+
+  // перетягування: підсвічуємо поле, приймаємо файл будь-де на сторінці
+  let dragDepth = 0;
+  const hasFiles = e => [...(e.dataTransfer?.types || [])].includes('Files');
+  window.addEventListener('dragenter', e => { if (!hasFiles(e)) return; e.preventDefault(); dragDepth++; composer.classList.add('over'); });
+  window.addEventListener('dragover', e => { if (hasFiles(e)) e.preventDefault(); });
+  window.addEventListener('dragleave', e => { if (!hasFiles(e)) return; if (--dragDepth <= 0) { dragDepth = 0; composer.classList.remove('over'); } });
+  window.addEventListener('drop', e => {
+    if (!hasFiles(e)) return;
+    e.preventDefault(); dragDepth = 0; composer.classList.remove('over');
+    const f = [...e.dataTransfer.files].find(f => f.type.startsWith('image/'));
+    if (f) loadImage(f); else $('error').textContent = 'Можна додати тільки зображення (PNG, JPG, WEBP).';
+  });
   document.addEventListener('paste', e => {
     const item = [...(e.clipboardData?.items || [])].find(i => i.type.startsWith('image/'));
-    if (item) { e.preventDefault(); setMode('image'); loadImage(item.getAsFile()); }
+    if (item) { e.preventDefault(); loadImage(item.getAsFile()); }
   });
-  $('clearImg').onclick = e => {
-    e.stopPropagation();
-    image = null;
-    $('preview').hidden = true; $('clearImg').hidden = true; $('dropHint').hidden = false;
-  };
+  $('clearImg').onclick = () => { image = null; $('attach').hidden = true; updateSend(); textEl.focus(); };
 
   // зменшуємо велику картинку, щоб запит був легким і швидким
   function loadImage(file) {
@@ -289,9 +371,11 @@
       cx.drawImage(img, 0, 0, c.width, c.height);
       const dataUrl = c.toDataURL('image/jpeg', 0.85);
       image = { mime: 'image/jpeg', data: dataUrl.split(',')[1] };
+      image.url = dataUrl;
       $('preview').src = dataUrl;
-      $('preview').hidden = false; $('clearImg').hidden = false; $('dropHint').hidden = true;
+      $('attach').hidden = false;
       $('error').textContent = '';
+      updateSend();
       URL.revokeObjectURL(url);
     };
     img.onerror = () => { $('error').textContent = 'Браузер не зміг відкрити цей файл. Спробуй PNG або JPG.'; };
@@ -299,14 +383,14 @@
   }
 
   /* ---------------- AI (через сервер, ключ схований на Vercel) ---------------- */
-  async function analyzeRemote(text, img, retry = true) {
+  async function analyzeRemote(payload, retry = true) {
     const res = await fetch(API_BASE + '/api/analyze', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(img ? { image: img } : { text })
+      body: JSON.stringify(payload)
     });
     const json = await res.json().catch(() => ({}));
-    if (res.status === 503 && retry) { await new Promise(r => setTimeout(r, 2500)); return analyzeRemote(text, img, false); }
+    if (res.status === 503 && retry) { await new Promise(r => setTimeout(r, 2500)); return analyzeRemote(payload, false); }
     if (!res.ok) {
       const e = new Error(json.error || `Сервер відповів ${res.status}`);
       e.friendly = Boolean(json.code && json.code !== 'error');
@@ -323,7 +407,14 @@
     { max: 80,  name: 'Токсик',         emoji: '🤢', color: '#f97316' },
     { max: 100, name: 'Радіоактивно',   emoji: '☢️', color: '#ef4444' }
   ];
-  const levelOf = v => LEVELS.find(l => v <= l.max) || LEVELS[LEVELS.length - 1];
+  const SITUATION_LEVELS = [
+    { max: 10,  name: 'Штиль',              emoji: '🌤️', color: '#22c55e' },
+    { max: 30,  name: 'Легка напруга',      emoji: '🙂', color: '#84cc16' },
+    { max: 55,  name: 'Конфлікт назріває',  emoji: '😬', color: '#eab308' },
+    { max: 80,  name: 'Гаряче',             emoji: '🔥', color: '#f97316' },
+    { max: 100, name: 'Вибухонебезпечно',   emoji: '💥', color: '#ef4444' }
+  ];
+  const levelOf = (v, m = 'toxic') => (m === 'situation' ? SITUATION_LEVELS : LEVELS).find(l => v <= l.max) || LEVELS[LEVELS.length - 1];
 
   /* ---------------- шкала ---------------- */
   const canvas = $('gauge');
@@ -435,40 +526,45 @@
 
   /* ---------------- аналіз ---------------- */
   let result = null;
-  $('analyze').onclick = async () => {
+  let busy = false;
+  composer.addEventListener('submit', async e => {
+    e.preventDefault();
     const err = $('error');
     err.textContent = '';
-    const text = $('text').value.trim();
-    if (mode === 'text' && !text) { err.textContent = 'Встав текст, який треба перевірити.'; return; }
-    if (mode === 'image' && !image) { err.textContent = 'Додай скріншот або фото.'; return; }
+    const text = textEl.value.trim();
+    if (busy || (!text && !image)) return;
 
-    const btn = $('analyze');
-    btn.disabled = true; btn.textContent = 'AI читає…';
+    busy = true; updateSend(); $('analyze').classList.add('busy');
     $('placeholder').hidden = true;
     ['level', 'verdict', 'quote'].forEach(id => $(id).textContent = '');
-    $('reasons').replaceChildren(); $('actions').hidden = true; $('detox').hidden = true;
-    $('level').textContent = 'Аналізую…'; $('level').style.color = '';
+    $('reasons').replaceChildren(); $('actions').hidden = true; $('detox').hidden = true; $('disclaimer').hidden = true;
+    $('level').textContent = situation ? 'Оцінюю ситуацію…' : 'Аналізую…'; $('level').style.color = '';
     scanning = true; scanT = 0; shown = 0; run();
+    // на телефоні шкала під полем: прокручуємо до неї
+    if (matchMedia('(max-width: 720px)').matches) $('resultCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
 
+    const mode = situation ? 'situation' : 'toxic';
     try {
-      result = await analyzeRemote(mode === 'text' ? text : '', mode === 'image' ? image : null);
+      result = await analyzeRemote({ text, image: image ? { mime: image.mime, data: image.data } : undefined, mode });
+      result.mode = mode;
       result.target = $('target').value.trim();
-      result.source = mode === 'image' ? { type: 'image', url: $('preview').src } : { type: 'text', text };
+      result.source = { text, url: image?.url || null };
       showResult(result);
-    } catch (e) {
+    } catch (ex) {
       scanning = false; target = 0; shown = null; run();
       $('level').textContent = '';
       $('placeholder').hidden = false;
-      err.textContent = e.friendly ? e.message : 'Не вийшло: ' + (e.message || e);
+      err.textContent = ex.friendly ? ex.message : 'Не вийшло: ' + (ex.message || ex);
     } finally {
-      btn.disabled = false; btn.textContent = 'Виміряти токсичність';
+      busy = false; $('analyze').classList.remove('busy'); updateSend();
     }
-  };
+  });
 
   function showResult(r) {
     scanning = false;
     current = 0; vel = 0; target = r.score; shown = r.score; run();
-    const lvl = levelOf(r.score);
+    const sit = r.mode === 'situation';
+    const lvl = levelOf(r.score, r.mode);
     $('level').textContent = `${lvl.emoji} ${lvl.name}`;
     $('level').style.color = lvl.color;
     $('verdict').textContent = r.verdict;
@@ -481,9 +577,15 @@
     $('reply').textContent = r.reply || '';
     $('replyWrap').hidden = !r.reply;
     $('detox').hidden = !(r.rewrite || (r.tips || []).length || r.reply);
+    $('detox').classList.toggle('calm', sit);
+    $('detoxTitle').textContent = sit ? '🕊️ Як розрядити ситуацію' : '🧪 Детокс-рецепт';
+    $('tipsTitle').textContent = sit ? 'Як поговорити' : 'Як виправити ситуацію';
+    $('replyTitle').textContent = sit ? 'З чого почати розмову' : 'Що відповісти спокійно';
+    $('disclaimer').hidden = !sit;
     $('actions').hidden = false;
     $('share').hidden = !(navigator.canShare && navigator.share);
-    canvas.setAttribute('aria-label', `Токсичність ${r.score} зі 100: ${lvl.name}`);
+    canvas.setAttribute('aria-label', `${sit ? 'Напруга ситуації' : 'Токсичність'} ${r.score} зі 100: ${lvl.name}`);
+    if (sit) return; // в режимі ситуації без драматичних ефектів
     setTimeout(() => {
       if (r.score > 55) { $('resultCard').classList.remove('shake'); void $('resultCard').offsetWidth; $('resultCard').classList.add('shake'); }
       rain(r.score);
@@ -528,27 +630,29 @@
 
   // full = true: зверху додається те, що надіслали (скріншот або текст)
   async function renderCard(full = false) {
-    const r = result, lvl = levelOf(r.score);
+    const r = result, sit = r.mode === 'situation', lvl = levelOf(r.score, r.mode);
     const S = 2, CW = 1080 / S;          // логічна ширина 540
     const out = document.createElement('canvas');
     const c = out.getContext('2d');
     let src = null, srcH = 0;
-    if (full && r.source) {
-      if (r.source.type === 'image') {
+    if (full && r.source && (r.source.url || r.source.text)) {
+      src = {};
+      srcH = 30;
+      if (r.source.url) {
         const img = await loadImg(r.source.url);
         let sw = CW - 48, sh = sw * img.height / img.width;
         if (sh > 900) { sw *= 900 / sh; sh = 900; }
-        src = { img, sw, sh };
-        srcH = 30 + sh + 20;
-      } else {
+        Object.assign(src, { img, sw, sh });
+        srcH += sh + 12;
+      }
+      if (r.source.text) {
         c.font = `400 17px ${FONT}`;
         const lines = [];
         r.source.text.split('\n').forEach(par => lines.push(...(par.trim() ? wrap(c, par, CW - 88) : [''])));
-        const cut = lines.length > 28;
-        src = { lines: cut ? [...lines.slice(0, 27), '…'] : lines };
-        srcH = 30 + 32 + src.lines.length * 24 + 20;
+        src.lines = lines.length > 28 ? [...lines.slice(0, 27), '…'] : lines;
+        srcH += 32 + src.lines.length * 24 + 12;
       }
-      srcH += 20;
+      srcH += 28;
     }
     c.font = `500 20px ${FONT}`;
     const vLines = wrap(c, r.verdict, CW - 70).slice(0, 5);
@@ -561,7 +665,7 @@
     const hasDetox = rwLines.length || tipLines.length;
     const detoxH = hasDetox ? 26 + 40 + (rwLines.length ? 26 + rwLines.length * 25 + 8 : 0)
       + (tipLines.length ? 26 + tipLines.reduce((n, l) => n + l.length * 24 + 6, 0) : 0) + 12 : 0;
-    const CH = 60 + (r.target ? 34 : 0) + srcH + H + 50 + vLines.length * 28 + (qLines.length ? 16 + qLines.length * 24 : 0) + detoxH + 70;
+    const CH = 60 + (sit || r.target ? 34 : 0) + srcH + (sit ? 30 : 0) + H + 50 + vLines.length * 28 + (qLines.length ? 16 + qLines.length * 24 : 0) + detoxH + 70;
     out.width = 1080; out.height = CH * S;
     c.scale(S, S);
     c.fillStyle = theme.card; c.fillRect(0, 0, CW, CH);
@@ -570,29 +674,32 @@
     let y = 52;
     c.textAlign = 'center'; c.fillStyle = theme.ink;
     c.font = `900 28px ${FONT}`; c.fillText('detoxicity', CW / 2, y);
-    if (r.target) { y += 34; c.font = `700 22px ${FONT}`; c.fillStyle = theme.muted; c.fillText(`Діагноз для: ${r.target}`, CW / 2, y); }
+    if (sit || r.target) {
+      y += 34; c.font = `700 22px ${FONT}`; c.fillStyle = theme.muted;
+      c.fillText(sit ? (r.target ? `Оцінка ситуації · ${r.target}` : 'Оцінка ситуації') : `Діагноз для: ${r.target}`, CW / 2, y);
+    }
     if (src) {
       y += 34;
-      c.font = `800 13px ${FONT}`; c.fillStyle = theme.muted; c.fillText('ЩО НАДІСЛАЛИ', CW / 2, y);
+      c.font = `800 13px ${FONT}`; c.fillStyle = theme.muted; c.fillText(sit ? 'ОПИС СИТУАЦІЇ' : 'ЩО НАДІСЛАЛИ', CW / 2, y);
       y += 12;
       if (src.img) {
         const x = (CW - src.sw) / 2;
         c.save(); c.beginPath(); c.roundRect(x, y, src.sw, src.sh, 14); c.clip();
         c.drawImage(src.img, x, y, src.sw, src.sh); c.restore();
         c.strokeStyle = theme.track; c.lineWidth = 1.5; c.beginPath(); c.roundRect(x, y, src.sw, src.sh, 14); c.stroke();
-        y += src.sh;
-      } else {
+        y += src.sh + 12;
+      }
+      if (src.lines) {
         const bh = 32 + src.lines.length * 24;
         c.fillStyle = theme.track; c.beginPath(); c.roundRect(24, y, CW - 48, bh, 16); c.fill();
         c.textAlign = 'left'; c.font = `400 17px ${FONT}`; c.fillStyle = theme.ink;
         let ty = y + 10;
         src.lines.forEach(l => { ty += 24; c.fillText(l, 44, ty); });
         c.textAlign = 'center';
-        y += bh;
+        y += bh + 12;
       }
       y += 6;
     }
-
     c.save(); c.translate((CW - W) / 2, y + 4);
     drawGauge(c, r.score, String(r.score));
     c.restore();
@@ -604,6 +711,7 @@
     y += 36;
     c.font = `500 20px ${FONT}`; c.fillStyle = theme.ink;
     vLines.forEach(l => { c.fillText(l, CW / 2, y); y += 28; });
+    if (sit) { c.font = `500 14px ${FONT}`; c.fillStyle = theme.muted; c.fillText('Оцінка за описом однієї сторони, а не вирок людині', CW / 2, y + 2); y += 30; }
     if (qLines.length) {
       y += 10;
       c.font = `italic 400 17px ${FONT}`; c.fillStyle = theme.muted;
@@ -612,13 +720,13 @@
     if (hasDetox) {
       y += 26;
       const bx = 24, bw = CW - 48, bh = detoxH - 26;
-      c.fillStyle = 'rgba(34,197,94,0.12)';
+      c.fillStyle = sit ? 'rgba(124,58,237,0.09)' : 'rgba(34,197,94,0.12)';
       c.beginPath(); c.roundRect(bx, y - 6, bw, bh, 18); c.fill();
-      c.strokeStyle = 'rgba(34,197,94,0.45)'; c.lineWidth = 1.5; c.stroke();
+      c.strokeStyle = sit ? 'rgba(124,58,237,0.35)' : 'rgba(34,197,94,0.45)'; c.lineWidth = 1.5; c.stroke();
       c.textAlign = 'left';
       y += 28;
       c.font = `800 20px ${FONT}`; c.fillStyle = theme.ink;
-      c.fillText('🧪 Детокс-рецепт', bx + 20, y);
+      c.fillText(sit ? '🕊️ Як розрядити ситуацію' : '🧪 Детокс-рецепт', bx + 20, y);
       y += 12;
       if (rwLines.length) {
         y += 26;
@@ -630,7 +738,7 @@
       }
       if (tipLines.length) {
         y += 26;
-        c.font = `800 13px ${FONT}`; c.fillStyle = theme.muted; c.fillText('ЯК ВИПРАВИТИ СИТУАЦІЮ', bx + 20, y);
+        c.font = `800 13px ${FONT}`; c.fillStyle = theme.muted; c.fillText(sit ? 'ЯК ПОГОВОРИТИ' : 'ЯК ВИПРАВИТИ СИТУАЦІЮ', bx + 20, y);
         c.font = `400 17px ${FONT}`; c.fillStyle = theme.ink;
         tipLines.forEach(lines => {
           lines.forEach((l, i) => { y += 24; if (i === 0) c.fillText('•', bx + 22, y); c.fillText(l, bx + 40, y); });
@@ -648,7 +756,7 @@
   // кирилицю транслітеруємо: деякі браузери відкидають не-ASCII імена файлів
   const TR = { а:'a',б:'b',в:'v',г:'h',ґ:'g',д:'d',е:'e',є:'ie',ж:'zh',з:'z',и:'y',і:'i',ї:'i',й:'i',к:'k',л:'l',м:'m',н:'n',о:'o',п:'p',р:'r',с:'s',т:'t',у:'u',ф:'f',х:'kh',ц:'ts',ч:'ch',ш:'sh',щ:'shch',ь:'',ю:'iu',я:'ia',ы:'y',э:'e',ё:'io',ъ:'' };
   const slug = t => [...t.toLowerCase()].map(ch => TR[ch] ?? ch).join('').replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
-  const fileName = (full) => [full ? 'detoxicity-full' : 'detoxicity', slug(result.target || ''), result.score].filter(x => x !== '').join('-') + '.png';
+  const fileName = (full) => [(result.mode === 'situation' ? 'situation' : 'detoxicity') + (full ? '-full' : ''), slug(result.target || ''), result.score].filter(x => x !== '').join('-') + '.png';
   const toBlob = cv => new Promise(res => cv.toBlob(res, 'image/png'));
 
   async function download(full) {
@@ -670,6 +778,8 @@
   };
 
   /* ---------------- старт ---------------- */
+  applyMode();
+  autosize();
   readTheme();
   new ResizeObserver(resize).observe(canvas);
   resize();
