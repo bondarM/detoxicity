@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Детоксиметр: AI-шкала токсичності</title>
+<title>detoxicity: AI-шкала токсичності</title>
 <meta name="description" content="Встав текст або скріншот, і AI визначить рівень токсичності. Результат можна скачати картинкою.">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath d='M8 44a24 24 0 0 1 48 0' fill='none' stroke='%2322c55e' stroke-width='10'/%3E%3Cpath d='M44 23a24 24 0 0 1 12 21' fill='none' stroke='%23ef4444' stroke-width='10'/%3E%3Cpath d='M32 44L48 26' stroke='%23111' stroke-width='5' stroke-linecap='round'/%3E%3Ccircle cx='32' cy='44' r='6' fill='%23111'/%3E%3C/svg%3E">
 <meta name="theme-color" content="#f6f6f8" media="(prefers-color-scheme: light)">
@@ -54,7 +54,7 @@
     padding: 0 16px; background: color-mix(in srgb, var(--bg) 85%, transparent);
     backdrop-filter: blur(8px); z-index: 5;
   }
-  .brand { font-weight: 900; font-size: 20px; letter-spacing: .5px; }
+  .brand { font-weight: 900; font-size: 22px; letter-spacing: .3px; }
   .brand span { color: var(--danger); }
   .icons { display: flex; gap: 8px; }
   .icon-btn {
@@ -160,7 +160,7 @@
 <body>
 
 <header class="top">
-  <div class="brand">ДЕТОКСИ<span>МЕТР</span></div>
+  <div class="brand">detoxi<span>city</span></div>
   <div class="icons">
     <button class="icon-btn" id="theme" title="Тема" aria-label="Змінити тему">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M21 14.5A9 9 0 0 1 9.5 3a9 9 0 1 0 11.5 11.5z"/></svg>
@@ -212,13 +212,14 @@
       </div>
     </div>
     <div class="row" id="actions" hidden>
-      <button class="btn" id="download">Скачати PNG</button>
-      <button class="btn ghost" id="share">Поділитися</button>
+      <button class="btn" id="download">Скачати результат</button>
+      <button class="btn ghost" id="downloadFull">Скачати з оригіналом</button>
     </div>
+    <button class="btn ghost wide" id="share">Поділитися</button>
   </section>
 </div>
 
-<p class="footer">Текст і скріншоти аналізує Google Gemini і ніде не зберігаються. Детоксиметр — жарт, а не психологічна експертиза.</p>
+<p class="footer">Текст і скріншоти аналізує Google Gemini і ніде не зберігаються. detoxicity — жарт, а не психологічна експертиза.</p>
 
 <script>
 (() => {
@@ -448,6 +449,7 @@
     try {
       result = await analyzeRemote(mode === 'text' ? text : '', mode === 'image' ? image : null);
       result.target = $('target').value.trim();
+      result.source = mode === 'image' ? { type: 'image', url: $('preview').src } : { type: 'text', text };
       showResult(result);
     } catch (e) {
       scanning = false; target = 0; shown = null; run();
@@ -518,11 +520,32 @@
     return lines;
   }
 
-  function renderCard() {
+  const loadImg = src => new Promise((ok, fail) => { const i = new Image(); i.onload = () => ok(i); i.onerror = fail; i.src = src; });
+
+  // full = true: зверху додається те, що надіслали (скріншот або текст)
+  async function renderCard(full = false) {
     const r = result, lvl = levelOf(r.score);
     const S = 2, CW = 1080 / S;          // логічна ширина 540
     const out = document.createElement('canvas');
     const c = out.getContext('2d');
+    let src = null, srcH = 0;
+    if (full && r.source) {
+      if (r.source.type === 'image') {
+        const img = await loadImg(r.source.url);
+        let sw = CW - 48, sh = sw * img.height / img.width;
+        if (sh > 900) { sw *= 900 / sh; sh = 900; }
+        src = { img, sw, sh };
+        srcH = 30 + sh + 20;
+      } else {
+        c.font = `400 17px ${FONT}`;
+        const lines = [];
+        r.source.text.split('\n').forEach(par => lines.push(...(par.trim() ? wrap(c, par, CW - 88) : [''])));
+        const cut = lines.length > 28;
+        src = { lines: cut ? [...lines.slice(0, 27), '…'] : lines };
+        srcH = 30 + 32 + src.lines.length * 24 + 20;
+      }
+      srcH += 20;
+    }
     c.font = `500 20px ${FONT}`;
     const vLines = wrap(c, r.verdict, CW - 70).slice(0, 5);
     c.font = `italic 400 17px ${FONT}`;
@@ -534,7 +557,7 @@
     const hasDetox = rwLines.length || tipLines.length;
     const detoxH = hasDetox ? 26 + 40 + (rwLines.length ? 26 + rwLines.length * 25 + 8 : 0)
       + (tipLines.length ? 26 + tipLines.reduce((n, l) => n + l.length * 24 + 6, 0) : 0) + 12 : 0;
-    const CH = 60 + (r.target ? 34 : 0) + H + 50 + vLines.length * 28 + (qLines.length ? 16 + qLines.length * 24 : 0) + detoxH + 70;
+    const CH = 60 + (r.target ? 34 : 0) + srcH + H + 50 + vLines.length * 28 + (qLines.length ? 16 + qLines.length * 24 : 0) + detoxH + 70;
     out.width = 1080; out.height = CH * S;
     c.scale(S, S);
     c.fillStyle = theme.card; c.fillRect(0, 0, CW, CH);
@@ -542,8 +565,29 @@
 
     let y = 52;
     c.textAlign = 'center'; c.fillStyle = theme.ink;
-    c.font = `900 26px ${FONT}`; c.fillText('ДЕТОКСИМЕТР', CW / 2, y);
+    c.font = `900 28px ${FONT}`; c.fillText('detoxicity', CW / 2, y);
     if (r.target) { y += 34; c.font = `700 22px ${FONT}`; c.fillStyle = theme.muted; c.fillText(`Діагноз для: ${r.target}`, CW / 2, y); }
+    if (src) {
+      y += 34;
+      c.font = `800 13px ${FONT}`; c.fillStyle = theme.muted; c.fillText('ЩО НАДІСЛАЛИ', CW / 2, y);
+      y += 12;
+      if (src.img) {
+        const x = (CW - src.sw) / 2;
+        c.save(); c.beginPath(); c.roundRect(x, y, src.sw, src.sh, 14); c.clip();
+        c.drawImage(src.img, x, y, src.sw, src.sh); c.restore();
+        c.strokeStyle = theme.track; c.lineWidth = 1.5; c.beginPath(); c.roundRect(x, y, src.sw, src.sh, 14); c.stroke();
+        y += src.sh;
+      } else {
+        const bh = 32 + src.lines.length * 24;
+        c.fillStyle = theme.track; c.beginPath(); c.roundRect(24, y, CW - 48, bh, 16); c.fill();
+        c.textAlign = 'left'; c.font = `400 17px ${FONT}`; c.fillStyle = theme.ink;
+        let ty = y + 10;
+        src.lines.forEach(l => { ty += 24; c.fillText(l, 44, ty); });
+        c.textAlign = 'center';
+        y += bh;
+      }
+      y += 6;
+    }
 
     c.save(); c.translate((CW - W) / 2, y + 4);
     drawGauge(c, r.score, String(r.score));
@@ -592,25 +636,31 @@
       c.textAlign = 'center';
     }
     c.font = `600 14px ${FONT}`; c.fillStyle = theme.muted;
-    const site = location.host ? location.host + location.pathname.replace(/index\.html$/, '') : 'Детоксиметр';
+    const site = location.host ? location.host + location.pathname.replace(/index\.html$/, '') : 'detoxicity';
     c.fillText(`${site} · ${new Date().toLocaleDateString('uk-UA')}`, CW / 2, CH - 26);
     return out;
   }
 
-  const fileName = () => ['toxicity', (result.target || '').replace(/[\\/:*?"<>|\s]+/g, '_'), result.score].filter(Boolean).join('-') + '.png';
+  // кирилицю транслітеруємо: деякі браузери відкидають не-ASCII імена файлів
+  const TR = { а:'a',б:'b',в:'v',г:'h',ґ:'g',д:'d',е:'e',є:'ie',ж:'zh',з:'z',и:'y',і:'i',ї:'i',й:'i',к:'k',л:'l',м:'m',н:'n',о:'o',п:'p',р:'r',с:'s',т:'t',у:'u',ф:'f',х:'kh',ц:'ts',ч:'ch',ш:'sh',щ:'shch',ь:'',ю:'iu',я:'ia',ы:'y',э:'e',ё:'io',ъ:'' };
+  const slug = t => [...t.toLowerCase()].map(ch => TR[ch] ?? ch).join('').replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
+  const fileName = (full) => [full ? 'detoxicity-full' : 'detoxicity', slug(result.target || ''), result.score].filter(x => x !== '').join('-') + '.png';
   const toBlob = cv => new Promise(res => cv.toBlob(res, 'image/png'));
 
-  $('download').onclick = async () => {
-    const blob = await toBlob(renderCard());
+  async function download(full) {
+    const blob = await toBlob(await renderCard(full));
     const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob); a.download = fileName(); a.click();
+    a.href = URL.createObjectURL(blob); a.download = fileName(full);
+    document.body.append(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 1500);
-  };
+  }
+  $('download').onclick = () => download(false);
+  $('downloadFull').onclick = () => download(true);
   $('share').onclick = async () => {
-    const blob = await toBlob(renderCard());
-    const file = new File([blob], fileName(), { type: 'image/png' });
+    const blob = await toBlob(await renderCard(true));
+    const file = new File([blob], fileName(true), { type: 'image/png' });
     try {
-      if (navigator.canShare({ files: [file] })) await navigator.share({ files: [file], title: 'Детоксиметр', text: `Твій рівень токсичності: ${result.score}/100` });
+      if (navigator.canShare({ files: [file] })) await navigator.share({ files: [file], title: 'detoxicity', text: `Твій рівень токсичності: ${result.score}/100` });
       else $('download').click();
     } catch (e) { /* користувач закрив вікно */ }
   };
