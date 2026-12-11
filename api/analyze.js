@@ -113,7 +113,7 @@ export default async function handler(req, res) {
     parts.push({ text: 'Оціни токсичність цього повідомлення:\n\n' + text });
   }
 
-  let lastErr;
+  let lastErr, quotaErr;
   const started = Date.now();
   for (const model of MODELS) {
     if (Date.now() - started > 40000) break; // не виходимо за ліміт часу функції
@@ -123,14 +123,25 @@ export default async function handler(req, res) {
       return res.status(200).json({ ...result, model });
     } catch (e) {
       lastErr = e;
+      if (e.status === 429) quotaErr = e;
       // перевантаження, ліміт або модель недоступна — пробуємо наступну
       if ([404, 429, 500, 503].includes(e.status) || e instanceof SyntaxError || e.name === 'TimeoutError') continue;
       break;
     }
   }
   console.error('analyze failed:', lastErr?.status, lastErr?.message);
-  const busy = [429, 503].includes(lastErr?.status);
+  if (quotaErr) {
+    const daily = /per\s*day|PerDay|daily/i.test(quotaErr.message);
+    return res.status(429).json({
+      code: daily ? 'quota_daily' : 'quota_minute',
+      error: daily
+        ? 'Безкоштовний денний ліміт AI вичерпано 😵 Спробуй завтра: ліміт оновлюється щодня близько 10:00 за Києвом.'
+        : 'Забагато запитів одночасно. Зачекай хвилинку і спробуй ще раз.'
+    });
+  }
+  const busy = lastErr?.status === 503;
   return res.status(busy ? 503 : 502).json({
+    code: busy ? 'busy' : 'error',
     error: busy ? 'AI зараз перевантажений, спробуй ще раз за хвилину.' : 'Не вдалося проаналізувати: ' + (lastErr?.message || 'невідома помилка')
   });
 }

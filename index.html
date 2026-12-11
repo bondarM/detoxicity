@@ -307,7 +307,11 @@
     });
     const json = await res.json().catch(() => ({}));
     if (res.status === 503 && retry) { await new Promise(r => setTimeout(r, 2500)); return analyzeRemote(text, img, false); }
-    if (!res.ok) throw new Error(json.error || `Сервер відповів ${res.status}`);
+    if (!res.ok) {
+      const e = new Error(json.error || `Сервер відповів ${res.status}`);
+      e.friendly = Boolean(json.code && json.code !== 'error');
+      throw e;
+    }
     return json;
   }
 
@@ -455,7 +459,7 @@
       scanning = false; target = 0; shown = null; run();
       $('level').textContent = '';
       $('placeholder').hidden = false;
-      err.textContent = 'Не вийшло: ' + (e.message || e);
+      err.textContent = e.friendly ? e.message : 'Не вийшло: ' + (e.message || e);
     } finally {
       btn.disabled = false; btn.textContent = 'Виміряти токсичність';
     }
