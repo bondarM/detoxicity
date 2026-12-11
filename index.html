@@ -116,6 +116,19 @@
   .reasons { margin: 12px auto 0; text-align: left; max-width: 440px; font-size: 14px; color: var(--muted); padding-left: 18px; }
   .reasons li + li { margin-top: 4px; }
   .quote { margin-top: 10px; font-style: italic; color: var(--muted); font-size: 14px; }
+  .detox {
+    margin-top: 16px; text-align: left; padding: 14px 16px; border-radius: 16px;
+    background: color-mix(in srgb, #22c55e 10%, var(--card)); border: 1px solid color-mix(in srgb, #22c55e 35%, var(--line));
+  }
+  .detox h3 { font-size: 15px; margin-bottom: 8px; }
+  .detox h4 { font-size: 13px; text-transform: uppercase; letter-spacing: .6px; color: var(--muted); margin: 12px 0 4px; }
+  .detox .rewrite { font-size: 15px; line-height: 1.45; padding-left: 10px; border-left: 3px solid #22c55e; }
+  .detox ul { padding-left: 18px; font-size: 14px; line-height: 1.45; }
+  .detox li + li { margin-top: 4px; }
+  .detox .reply-box { display: flex; gap: 8px; align-items: flex-start; }
+  .detox .reply-box p { flex: 1; font-size: 15px; line-height: 1.45; }
+  .copy { flex: none; height: 34px; padding: 0 12px; border-radius: 10px; border: 2px solid var(--line); background: var(--card); color: var(--ink); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+  .copy:hover { border-color: var(--muted); }
   .placeholder { color: var(--muted); font-size: 14px; margin-top: 6px; }
 
   .shake { animation: shake .5s; }
@@ -190,6 +203,14 @@
     <p class="verdict" id="verdict"></p>
     <p class="quote" id="quote"></p>
     <ul class="reasons" id="reasons"></ul>
+    <div class="detox" id="detox" hidden>
+      <h3>🧪 Детокс-рецепт</h3>
+      <div id="rewriteWrap"><h4>Як можна було сказати</h4><p class="rewrite" id="rewrite"></p></div>
+      <div id="tipsWrap"><h4>Як виправити ситуацію</h4><ul id="tips"></ul></div>
+      <div id="replyWrap"><h4>Що відповісти спокійно</h4>
+        <div class="reply-box"><p id="reply"></p><button class="copy" id="copyReply">Скопіювати</button></div>
+      </div>
+    </div>
     <div class="row" id="actions" hidden>
       <button class="btn" id="download">Скачати PNG</button>
       <button class="btn ghost" id="share">Поділитися</button>
@@ -420,7 +441,7 @@
     btn.disabled = true; btn.textContent = 'AI читає…';
     $('placeholder').hidden = true;
     ['level', 'verdict', 'quote'].forEach(id => $(id).textContent = '');
-    $('reasons').replaceChildren(); $('actions').hidden = true;
+    $('reasons').replaceChildren(); $('actions').hidden = true; $('detox').hidden = true;
     $('level').textContent = 'Аналізую…'; $('level').style.color = '';
     scanning = true; scanT = 0; shown = 0; run();
 
@@ -447,6 +468,13 @@
     $('verdict').textContent = r.verdict;
     $('quote').textContent = r.quote ? `«${r.quote}»` : '';
     $('reasons').replaceChildren(...r.reasons.map(t => { const li = document.createElement('li'); li.textContent = t; return li; }));
+    $('rewrite').textContent = r.rewrite || '';
+    $('rewriteWrap').hidden = !r.rewrite;
+    $('tips').replaceChildren(...(r.tips || []).map(t => { const li = document.createElement('li'); li.textContent = t; return li; }));
+    $('tipsWrap').hidden = !(r.tips || []).length;
+    $('reply').textContent = r.reply || '';
+    $('replyWrap').hidden = !r.reply;
+    $('detox').hidden = !(r.rewrite || (r.tips || []).length || r.reply);
     $('actions').hidden = false;
     $('share').hidden = !(navigator.canShare && navigator.share);
     canvas.setAttribute('aria-label', `Токсичність ${r.score} зі 100: ${lvl.name}`);
@@ -472,6 +500,12 @@
     setTimeout(() => box.remove(), 5000);
   }
 
+  $('copyReply').onclick = async () => {
+    try { await navigator.clipboard.writeText($('reply').textContent); $('copyReply').textContent = 'Скопійовано ✓'; }
+    catch (e) { $('copyReply').textContent = 'Не вийшло'; }
+    setTimeout(() => { $('copyReply').textContent = 'Скопіювати'; }, 1800);
+  };
+
   /* ---------------- експорт ---------------- */
   function wrap(c, text, maxW) {
     const words = text.split(/\s+/), lines = [];
@@ -493,7 +527,14 @@
     const vLines = wrap(c, r.verdict, CW - 70).slice(0, 5);
     c.font = `italic 400 17px ${FONT}`;
     const qLines = r.quote ? wrap(c, `«${r.quote}»`, CW - 70).slice(0, 3) : [];
-    const CH = 60 + (r.target ? 34 : 0) + H + 50 + vLines.length * 28 + (qLines.length ? 16 + qLines.length * 24 : 0) + 70;
+    c.font = `500 18px ${FONT}`;
+    const rwLines = r.rewrite ? wrap(c, `«${r.rewrite}»`, CW - 90).slice(0, 5) : [];
+    c.font = `400 17px ${FONT}`;
+    const tipLines = (r.tips || []).map(t => wrap(c, t, CW - 110).slice(0, 3));
+    const hasDetox = rwLines.length || tipLines.length;
+    const detoxH = hasDetox ? 26 + 40 + (rwLines.length ? 26 + rwLines.length * 25 + 8 : 0)
+      + (tipLines.length ? 26 + tipLines.reduce((n, l) => n + l.length * 24 + 6, 0) : 0) + 12 : 0;
+    const CH = 60 + (r.target ? 34 : 0) + H + 50 + vLines.length * 28 + (qLines.length ? 16 + qLines.length * 24 : 0) + detoxH + 70;
     out.width = 1080; out.height = CH * S;
     c.scale(S, S);
     c.fillStyle = theme.card; c.fillRect(0, 0, CW, CH);
@@ -519,6 +560,36 @@
       y += 10;
       c.font = `italic 400 17px ${FONT}`; c.fillStyle = theme.muted;
       qLines.forEach(l => { c.fillText(l, CW / 2, y); y += 24; });
+    }
+    if (hasDetox) {
+      y += 26;
+      const bx = 24, bw = CW - 48, bh = detoxH - 26;
+      c.fillStyle = 'rgba(34,197,94,0.12)';
+      c.beginPath(); c.roundRect(bx, y - 6, bw, bh, 18); c.fill();
+      c.strokeStyle = 'rgba(34,197,94,0.45)'; c.lineWidth = 1.5; c.stroke();
+      c.textAlign = 'left';
+      y += 28;
+      c.font = `800 20px ${FONT}`; c.fillStyle = theme.ink;
+      c.fillText('🧪 Детокс-рецепт', bx + 20, y);
+      y += 12;
+      if (rwLines.length) {
+        y += 26;
+        c.font = `800 13px ${FONT}`; c.fillStyle = theme.muted; c.fillText('ЯК МОЖНА БУЛО СКАЗАТИ', bx + 20, y);
+        c.fillStyle = '#22c55e'; c.fillRect(bx + 20, y + 10, 3, rwLines.length * 25 - 6);
+        c.font = `500 18px ${FONT}`; c.fillStyle = theme.ink;
+        rwLines.forEach(l => { y += 25; c.fillText(l, bx + 32, y); });
+        y += 8;
+      }
+      if (tipLines.length) {
+        y += 26;
+        c.font = `800 13px ${FONT}`; c.fillStyle = theme.muted; c.fillText('ЯК ВИПРАВИТИ СИТУАЦІЮ', bx + 20, y);
+        c.font = `400 17px ${FONT}`; c.fillStyle = theme.ink;
+        tipLines.forEach(lines => {
+          lines.forEach((l, i) => { y += 24; if (i === 0) c.fillText('•', bx + 22, y); c.fillText(l, bx + 40, y); });
+          y += 6;
+        });
+      }
+      c.textAlign = 'center';
     }
     c.font = `600 14px ${FONT}`; c.fillStyle = theme.muted;
     const site = location.host ? location.host + location.pathname.replace(/index\.html$/, '') : 'Детоксиметр';

@@ -21,8 +21,12 @@ const SYSTEM = `Ти — "Детоксиметр", суворий, але чес
 Шкала: 0–10 янгол, 11–30 нормально, 31–55 є токсинчик, 56–80 токсично, 81–100 радіоактивно.
 Відповідай українською. verdict — 1–2 дотепні речення з легким гумором про стиль спілкування (без образ за ознаками ідентичності).
 reasons — до 3 коротких причин. quote — найтоксичніша фраза дослівно або порожній рядок.
+Детокс-рецепт (мета — робити людей кращими, тон доброзичливий, без моралізаторства):
+- rewrite — як автор міг би сказати те саме по суті, але без токсичності (1–3 речення, від першої особи автора, тією ж мовою, що й оригінал). Якщо score ≤ 15 — порожній рядок.
+- tips — 2–3 короткі конкретні поради АВТОРУ, як спілкуватися здоровіше в цій ситуації (кожна до 120 символів). Якщо score ≤ 15 — порожній масив.
+- reply — спокійна, впевнена відповідь, яку отримувач може надіслати у відповідь, щоб розрядити ситуацію і поставити межі (1–2 речення). Якщо score ≤ 15 — порожній рядок.
 Якщо в матеріалі немає тексту для аналізу, постав score 0 і напиши про це у verdict.
-Поверни ЛИШЕ JSON: {"score": ціле 0-100, "verdict": "…", "reasons": ["…"], "quote": "…"}`;
+Поверни ЛИШЕ JSON: {"score": ціле 0-100, "verdict": "…", "reasons": ["…"], "quote": "…", "rewrite": "…", "tips": ["…"], "reply": "…"}`;
 
 const SAFETY = ['HARM_CATEGORY_HARASSMENT', 'HARM_CATEGORY_HATE_SPEECH', 'HARM_CATEGORY_SEXUALLY_EXPLICIT', 'HARM_CATEGORY_DANGEROUS_CONTENT']
   .map(category => ({ category, threshold: 'BLOCK_NONE' }));
@@ -74,7 +78,10 @@ function parse(raw) {
     score: Math.round(Math.min(100, Math.max(0, Number(data.score) || 0))),
     verdict: String(data.verdict || '').slice(0, 300),
     reasons: (Array.isArray(data.reasons) ? data.reasons : []).slice(0, 3).map(r => String(r).slice(0, 160)),
-    quote: String(data.quote || '').slice(0, 200)
+    quote: String(data.quote || '').slice(0, 200),
+    rewrite: String(data.rewrite || '').slice(0, 400),
+    tips: (Array.isArray(data.tips) ? data.tips : []).slice(0, 3).map(t => String(t).slice(0, 160)),
+    reply: String(data.reply || '').slice(0, 300)
   };
 }
 
